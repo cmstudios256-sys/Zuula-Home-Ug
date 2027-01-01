@@ -393,3 +393,50 @@ h1 > span { color: var(--blue); }
   .sort-select { width: 100%; }
   .map-actions { justify-content: flex-start; flex-wrap: wrap; }
 }
+
+.account-panel { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); padding: 34px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.account-panel h1 { margin: 14px 0 9px; font-size: clamp(36px, 4vw, 48px); letter-spacing: -2px; }
+.account-intro { color: #596672; font-size: 13px; line-height: 1.6; }
+.account-form { display: grid; gap: 3px; margin-top: 24px; }
+.account-form .search-submit { width: 100%; margin-top: 8px; }
+.account-form .search-submit:disabled, .form-submit-row .search-submit:disabled, .review-actions button:disabled { cursor: wait; opacity: .65; transform: none; }
+.account-switch { margin-top: 13px; padding: 8px 0; color: var(--blue); font-size: 12px; }
+.form-workspace { display: grid; gap: 17px; min-width: 0; }
+.form-workspace .property-form { min-width: 0; }
+.account-session { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 380px; margin-top: 20px; color: #53616d; font-size: 11px; overflow-wrap: anywhere; }
+.account-session .text-action { flex: 0 0 auto; color: var(--blue); }
+.landlord-listings { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.landlord-listings .form-section-head { margin-bottom: 16px; }
+.landlord-listing-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.landlord-listing-row > div { display: grid; gap: 4px; min-width: 0; }
+.landlord-listing-row strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.landlord-listing-row > div > span { color: #65717c; font-size: 10px; }
+.listing-status { display: inline-flex; flex: 0 0 auto; align-items: center; padding: 6px 9px; border-radius: 20px; background: #edf1f5; color: #43515e; font-size: 10px; font-weight: 700; text-transform: capitalize; }
+.status-pending { background: #fff5dc; color: #765500; }
+.status-published { background: #e7f5ec; color: #17633c; }
+.status-rejected, .status-removed { background: #fbeceb; color: #983c37; }
+.error-message { color: #a12f2a; }
+.backend-config-error { margin: 12px 0; padding: 12px 15px; border: 1px solid #e8c8c4; border-radius: 8px; background: #fff7f6; color: #8e2b25; font-size: 12px; line-height: 1.5; }
+.review-page { padding: 62px 0 90px; }
+.review-page .safety-intro { margin-bottom: 30px; }
+.review-page .safety-intro h1 { font-size: clamp(42px, 5vw, 62px); }
+.review-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.review-card { min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.review-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.review-card-heading h2 { margin: 7px 0; font-size: 18px; letter-spacing: -.3px; }
+.review-card-heading .listing-price { margin: 0; }
+.review-description { margin: 17px 0; color: #53616d; font-size: 12px; line-height: 1.7; }
+.review-contact { color: #53616d; font-size: 11px; }
+.review-contact a { color: var(--blue-dark); font-weight: 700; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.review-actions .search-submit, .review-actions .secondary-action { min-height: 42px; }
+
+@media (max-width: 760px) {
+  .account-panel { padding: 23px 19px; }
+  .form-workspace { margin-top: 0; }
+  .main-nav { justify-content: flex-start; overflow-x: auto; }
+  .main-nav button { flex: 0 0 auto; }
+  .review-list { grid-template-columns: 1fr; }
+  .review-page { padding-top: 45px; }
+  .review-card { padding: 17px; }
+}

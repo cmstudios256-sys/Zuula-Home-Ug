@@ -4,7 +4,8 @@ export interface Coordinates {
 }
 
 export interface Listing {
-  id: number
+  id: number | string
+  ownerId?: string
   title: string
   type: string
   area: string
@@ -15,6 +16,7 @@ export interface Listing {
   amenities: string[]
   phone?: string
   created?: number
+  status?: 'pending' | 'published' | 'rejected' | 'removed'
 }
 
-export type Screen = 'find' | 'saved' | 'list' | 'safety'
+export type Screen = 'find' | 'saved' | 'list' | 'safety' | 'review'

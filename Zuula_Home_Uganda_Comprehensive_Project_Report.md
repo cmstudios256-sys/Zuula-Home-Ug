@@ -48,43 +48,53 @@ landlord directly.
 
 **Core promise:** Find Your Next Home Directly.
 
-### Current implementation update --- 1 January 2027
+### Current implementation update --- 2 January 2027
 
 The founder has changed the current implementation direction to a
 responsive Vue 3 and TypeScript web application. The previous Flutter
 direction below is historical and is superseded for the current phase.
 Whether to build native mobile apps later remains open.
 
-The repository now contains the first Vue conversion of the browser
-prototype. It is still a local preview: listings are examples, landlord
-drafts and saved homes use browser storage, and there is no production
-backend or connected reporting flow.
+The repository contains the Vue 3 and TypeScript web app and a first
+connected marketplace path built against Supabase. With backend
+credentials configured, landlords can create email/password accounts and
+submit listings into a private review queue; an explicitly promoted admin
+can approve or reject them; tenants can browse published listings and
+contact the submitted phone number directly. Without credentials, the app
+continues to run as a clearly labelled local preview. No hosted Supabase
+project or production credentials are included in the repository.
 
 ### Current site/report alignment
 
-The current site implements these parts of the preview scope:
+The current site implements these parts of the preview and connected
+marketplace scope:
 
 -   Uganda area examples and UGX rent display
 -   Browse and filter example listings by area, type, rent, and bedrooms
 -   Property detail previews, saved homes, and saved-home comparison
 -   Approximate map exploration and current-location search
--   Local landlord draft creation and preview
+-   Local landlord draft creation and preview when no backend is configured
+-   Supabase-backed landlord sign-in and listing submission when configured
+-   Row-level security for private pending listings and public published listings
+-   An admin-only review queue for publishing or rejecting submissions
+-   Direct phone and WhatsApp contact on published listings
 -   Basic rental safety guidance
 
 These MVP requirements are still outstanding and must not be implied as
 live services:
 
--   Accounts, phone OTP verification, and role-based access
+-   Phone OTP verification and verified landlord identity
 -   Genuine listing inventory, property photos/video, and precise
     property coordinates
--   Backend listing persistence, availability management, and moderation
--   Real landlord contact for published inventory
--   Connected listing reports, verification, and admin tools
+-   A provisioned production backend, availability management, and a staffed moderation process
+-   Connected listing reports, photo uploads, and complete admin tools
 -   Pagination, production analytics, notifications, and deployment
 
-The site labels its listings as examples, its visuals as illustrations,
-and its map pins as approximate. Keep these disclosures until the
-corresponding real data and services are connected.
+The app uses sample listings when backend credentials are absent. Listing
+visuals remain area illustrations and map pins remain approximate in both
+modes. Published landlord phone numbers are contactable but are not
+independently verified. Keep these disclosures until the corresponding
+data and trust services are in place.
 
 ------------------------------------------------------------------------
 
