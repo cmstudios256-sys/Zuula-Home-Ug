@@ -16,10 +16,10 @@ making the founder repeat the project's history.
 
 ## 1. Executive summary
 
-Zuula Home Uganda is a proposed mobile application that helps tenants
-find rental properties in the exact Ugandan areas where they want to
-live and connect directly with landlords, without relying on brokers or
-middlemen.
+Zuula Home Uganda is a rental marketplace, beginning with a responsive
+web application, that helps tenants find rental properties in the exact
+Ugandan areas where they want to live and connect directly with
+landlords, without relying on brokers or middlemen.
 
 The problem identified by the founder is that tenants in Uganda often
 struggle to discover available rentals in their preferred
@@ -59,6 +59,32 @@ The repository now contains the first Vue conversion of the browser
 prototype. It is still a local preview: listings are examples, landlord
 drafts and saved homes use browser storage, and there is no production
 backend or connected reporting flow.
+
+### Current site/report alignment
+
+The current site implements these parts of the preview scope:
+
+-   Uganda area examples and UGX rent display
+-   Browse and filter example listings by area, type, rent, and bedrooms
+-   Property detail previews, saved homes, and saved-home comparison
+-   Approximate map exploration and current-location search
+-   Local landlord draft creation and preview
+-   Basic rental safety guidance
+
+These MVP requirements are still outstanding and must not be implied as
+live services:
+
+-   Accounts, phone OTP verification, and role-based access
+-   Genuine listing inventory, property photos/video, and precise
+    property coordinates
+-   Backend listing persistence, availability management, and moderation
+-   Real landlord contact for published inventory
+-   Connected listing reports, verification, and admin tools
+-   Pagination, production analytics, notifications, and deployment
+
+The site labels its listings as examples, its visuals as illustrations,
+and its map pins as approximate. Keep these disclosures until the
+corresponding real data and services are connected.
 
 ------------------------------------------------------------------------
 

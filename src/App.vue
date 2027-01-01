@@ -99,6 +99,15 @@ function chooseArea() {
   })
 }
 
+function updateDailyPlace() {
+  if (dailyPlace.value) sortBy.value = 'work'
+  else if (sortBy.value === 'work') sortBy.value = 'new'
+}
+
+function exploreHomes() {
+  document.querySelector('.results-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 function clearFilters() {
   filters.area = ''
   filters.type = ''
@@ -295,15 +304,16 @@ onBeforeUnmount(() => {
           <label class="search-field"><span class="field-icon">⌂</span><span class="field-content"><span class="field-label">Property type</span><select v-model="filters.type"><option value="">Any type</option><option v-for="type in propertyTypes" :key="type">{{ type }}</option></select></span></label>
           <label class="search-field"><span class="field-icon">UGX</span><span class="field-content"><span class="field-label">Monthly budget</span><select v-model="filters.maxRent"><option value="">Any budget</option><option v-for="amount in [200000, 300000, 500000, 800000, 1200000, 2000000]" :key="amount" :value="amount">Up to {{ formattedRent(amount) }}</option></select></span></label>
           <label class="search-field"><span class="field-icon">▤</span><span class="field-content"><span class="field-label">Bedrooms</span><select v-model="filters.beds"><option value="">Any number</option><option value="1">1 or more</option><option value="2">2 or more</option><option value="3">3 or more</option></select></span></label>
-          <button class="search-submit" @click="statusMessage = 'Your results update as you choose filters.'">Explore homes <span aria-hidden="true">→</span></button>
+          <button class="search-submit" @click="exploreHomes">Explore homes <span aria-hidden="true">→</span></button>
         </section>
 
         <div v-if="screen === 'find'" class="map-tools">
-          <label class="daily-place"><span>Near my daily place</span><select v-model="dailyPlace"><option value="">Choose a destination</option><option v-for="name in Object.keys(dailyPlaces)" :key="name" :value="name">{{ name }}</option></select></label>
-          <div class="map-actions"><button class="quiet-button" @click="useMyLocation"><span aria-hidden="true">◎</span> Use my location</button><button class="quiet-button" @click="clearFilters">Show all areas</button></div>
+          <label class="daily-place"><span>Near my daily place</span><select v-model="dailyPlace" @change="updateDailyPlace"><option value="">Choose a destination</option><option v-for="name in Object.keys(dailyPlaces)" :key="name" :value="name">{{ name }}</option></select></label>
+          <div class="map-actions"><button class="quiet-button" @click="useMyLocation"><span aria-hidden="true">◎</span> Use my location</button><button class="quiet-button" @click="clearFilters">Clear search</button></div>
         </div>
         <p v-if="statusMessage" class="live-message" role="status">{{ statusMessage }}</p>
         <div v-if="screen === 'find'" ref="mapElement" class="map-canvas" aria-label="Map of rental homes in Uganda"></div>
+        <p v-if="screen === 'find'" class="map-disclaimer">Area pins are approximate in this preview; exact property locations are not available.</p>
 
         <div class="results-heading">
           <div><p class="eyebrow">{{ screen === 'saved' ? 'Your shortlist' : 'A place to begin' }}</p><h2>{{ screen === 'saved' ? 'Saved homes' : 'Homes to explore' }}</h2><p class="results-count" aria-live="polite">{{ resultLabel }}</p></div>
@@ -313,13 +323,13 @@ onBeforeUnmount(() => {
         <div v-if="visibleListings.length" class="listing-grid">
           <article v-for="(listing, index) in visibleListings" :key="listing.id" class="listing-card">
             <button class="listing-open" @click="openListing(listing)">
-              <div class="property-art" :class="`art-${index % 4}`" aria-hidden="true"><span class="art-tag">{{ listing.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ listing.area }}</span></div>
+              <div class="property-art" :class="`art-${index % 4}`" aria-hidden="true"><span class="art-tag">Illustration · {{ listing.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ listing.area }}</span></div>
               <div class="listing-info"><div class="listing-meta"><span>{{ areaLabel(listing.area) }}</span><span class="listing-dot"></span><span>{{ listing.beds }} {{ listing.beds === 1 ? 'bed' : 'beds' }}</span></div><h3>{{ listing.title }}</h3><p class="listing-description">{{ listing.description }}</p><div class="listing-bottom"><p class="listing-price">{{ formattedRent(listing.rent) }} <span>/ month</span></p><span class="sample-label">{{ listing.created ? 'Your draft' : 'Example' }}</span></div></div>
             </button>
             <button class="save-button" :aria-pressed="savedIds.includes(listing.id)" :aria-label="savedIds.includes(listing.id) ? 'Remove from saved homes' : 'Save home'" @click="toggleSaved(listing)"><span aria-hidden="true">{{ savedIds.includes(listing.id) ? '♥' : '♡' }}</span></button>
           </article>
         </div>
-        <div v-else class="empty-state"><span class="empty-icon">⌂</span><h3>{{ screen === 'saved' ? 'Your shortlist is waiting.' : 'No homes match just yet.' }}</h3><p>{{ screen === 'saved' ? 'Save a home to keep it close while you decide.' : 'Try another area or loosen one of your filters.' }}</p><button class="quiet-button" @click="clearFilters">Clear filters</button></div>
+        <div v-else class="empty-state"><span class="empty-icon">⌂</span><h3>{{ screen === 'saved' ? 'Your shortlist is waiting.' : 'No homes match just yet.' }}</h3><p>{{ screen === 'saved' ? 'Save a home to keep it close while you decide.' : 'Try another area or loosen one of your filters.' }}</p><button class="quiet-button" @click="screen === 'saved' ? chooseScreen('find') : clearFilters">{{ screen === 'saved' ? 'Explore homes' : 'Clear filters' }}</button></div>
         <div v-if="screen === 'saved' && savedListings.length > 1" class="compare-panel"><div><p class="eyebrow">Take a closer look</p><h3>Compare your saved homes</h3></div><div class="compare-list"><div v-for="item in savedListings" :key="item.id"><span>{{ item.title }}</span><strong>{{ formattedRent(item.rent) }}</strong><small>{{ item.beds }} beds · {{ item.area }}</small></div></div></div>
       </section>
 
@@ -349,7 +359,7 @@ onBeforeUnmount(() => {
     <dialog ref="detailsDialog" class="details-dialog" @close="selected = null">
       <template v-if="selected">
         <button class="dialog-close" aria-label="Close property details" @click="detailsDialog?.close()">×</button>
-        <div class="dialog-visual property-art art-0" aria-hidden="true"><span class="art-tag">{{ selected.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ selected.area }}</span></div>
+        <div class="dialog-visual property-art art-0" aria-hidden="true"><span class="art-tag">Illustration · {{ selected.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ selected.area }}</span></div>
         <p class="dialog-location">{{ areaLabel(selected.area) }} <span>·</span> {{ selected.beds }} beds <span>·</span> {{ selected.baths }} baths</p>
         <h2>{{ selected.title }}</h2><p class="dialog-price">{{ formattedRent(selected.rent) }} <span>/ month</span></p><p class="dialog-description">{{ selected.description }}</p>
         <div class="dialog-amenities"><h3>Amenities</h3><div><span v-for="amenity in selected.amenities" :key="amenity">{{ amenity }}</span><span v-if="!selected.amenities.length">None listed</span></div></div>

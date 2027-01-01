@@ -22,7 +22,8 @@ Create a production build with `npm run build` and preview it with
 - Draft a listing and preview it locally
 - Review basic rental safety guidance
 
-Listings are sample data. Saved homes and listing drafts use this
+Listings are sample data. Property visuals are illustrations and map
+pins are approximate. Saved homes and listing drafts use this
 browser's local storage. Landlord contact, listing reports, accounts,
 moderation, uploads, and backend persistence are not connected.
 
