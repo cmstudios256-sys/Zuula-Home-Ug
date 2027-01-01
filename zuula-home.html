@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Zuula Home Uganda</title>
+    <meta
+      name="claude:search"
+      content="Zuula Home Uganda is a rental home finder with sample listings. Search by area, property type and budget in UGX, save homes, and draft a landlord listing. Minimal black, white and blue design."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #000;
+        --mute: #5c5c5c;
+        --soft: #f3f3f3;
+        --line: #e2e2e2;
+        --blue: #1565c0;
+        --err: #d32f2f;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #000;
+          --fg: #fff;
+          --mute: #aaa;
+          --soft: #161616;
+          --line: #2e2e2e;
+          --blue: #6fb1f5;
+          --err: #ff7b72;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #000;
+        --fg: #fff;
+        --mute: #aaa;
+        --soft: #161616;
+        --line: #2e2e2e;
+        --blue: #6fb1f5;
+        --err: #ff7b72;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.5 "Schibsted Grotesk",
+          system-ui,
+          sans-serif;
+      }
+      .w {
+        max-width: 1120px;
+        margin: auto;
+        padding: 0 20px;
+      }
+      nav {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 12px 0;
+      }
+      nav b {
+        font-size: 22px;
+        font-weight: 900;
+        margin-right: auto;
+      }
+      a {
+        color: var(--blue);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: var(--fg);
+        min-height: 44px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        padding: 8px 14px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 500;
+      }
+      .primary {
+        background: var(--fg);
+        color: var(--bg);
+        border-color: var(--fg);
+      }
+      nav button {
+        border: 0;
+      }
+      nav [aria-current] {
+        background: var(--soft);
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      h1 {
+        font-size: clamp(36px, 6.5vw, 68px);
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 900;
+        margin: 40px 0 12px;
+        max-width: 14ch;
+      }
+      h2 {
+        font-size: 28px;
+        letter-spacing: -0.02em;
+        margin: 48px 0 16px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      p {
+        margin: 8px 0;
+        max-width: 65ch;
+      }
+      .m {
+        color: var(--mute);
+      }
+      .search {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 8px;
+        background: var(--soft);
+        padding: 12px;
+        border-radius: 16px;
+        margin-top: 28px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 32px 0 16px;
+      }
+      .bar h2 {
+        margin: 0 auto 0 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 28px 20px;
+      }
+      .card {
+        position: relative;
+      }
+      .open {
+        all: unset;
+        cursor: pointer;
+        display: block;
+        width: 100%;
+      }
+      .open:focus-visible {
+        outline: 3px solid var(--blue);
+      }
+      .pic {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4/3;
+        border-radius: 16px;
+        background: var(--soft);
+        margin-bottom: 10px;
+      }
+      .save {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+      }
+      .price {
+        font-size: 20px;
+        font-weight: 900;
+        display: block;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 24px;
+      }
+      dialog {
+        background: var(--bg);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        width: min(640px, 94vw);
+        max-height: 90vh;
+        padding: 20px;
+      }
+      dialog::backdrop {
+        background: #000a;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .form {
+        display: grid;
+        gap: 14px;
+        max-width: 560px;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+      }
+      fieldset label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 44px;
+      }
+      fieldset input {
+        min-height: 0;
+      }
+      .err {
+        color: var(--err);
+        font-weight: 700;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 64px;
+        padding: 24px 0;
+        font-size: 14px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #hero h1 {
+        font-size: clamp(30px, 4.5vw, 46px);
+        max-width: none;
+        margin-top: 16px;
+      }
+      #map {
+        height: min(460px, 60vh);
+        border-radius: 16px;
+        background: var(--soft);
+        isolation: isolate;
+        margin-top: 8px;
+      }
+      .leaflet-pane,
+      .leaflet-tile,
+      .leaflet-marker-icon,
+      .leaflet-tile-container,
+      .leaflet-pane > svg,
+      .leaflet-layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .leaflet-container {
+        overflow: hidden;
+        touch-action: none;
+      }
+      .leaflet-container img,
+      .leaflet-container svg {
+        max-width: none !important;
+      }
+      .leaflet-tile {
+        width: 256px;
+        height: 256px;
+        visibility: hidden;
+      }
+      .leaflet-tile-loaded {
+        visibility: inherit;
+      }
+      .leaflet-tile-pane {
+        z-index: 200;
+      }
+      .leaflet-overlay-pane {
+        z-index: 400;
+      }
+      .leaflet-marker-pane {
+        z-index: 600;
+      }
+      .leaflet-top,
+      .leaflet-bottom {
+        position: absolute;
+        z-index: 1000;
+      }
+      .leaflet-top {
+        top: 8px;
+      }
+      .leaflet-bottom {
+        bottom: 0;
+      }
+      .leaflet-left {
+        left: 8px;
+      }
+      .leaflet-right {
+        right: 0;
+        font-size: 12px;
+        background: var(--bg);
+      }
+      .leaflet-control-zoom a {
+        display: block;
+        width: 40px;
+        height: 40px;
+        line-height: 40px;
+        text-align: center;
+        background: var(--bg);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        text-decoration: none;
+      }
+      .pin {
+        background: var(--fg);
+        color: var(--bg);
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 13px;
+        text-align: center;
+        line-height: 28px;
+        cursor: pointer;
+      }
+      .lbl {
+        color: var(--mute);
+        font-size: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  </head>
+  <body>
+    <div class="w">
+      <nav>
+        <b>Zuula Home</b><button data-go="find">Find a home</button
+        ><button data-go="saved">Saved</button
+        ><button data-go="list">List my property</button
+        ><button data-go="safety">Safety</button>
+      </nav>
+      <main>
+        <section id="browse">
+          <div id="hero">
+            <h1>Find your next home directly.</h1>
+            <p class="m">
+              Choose an area or tap the map to see rentals nearby.
+            </p>
+            <form class="search" id="f">
+              <label
+                >Where do you want to live?<select name="area"></select
+              ></label>
+              <label>Property type<select name="type"></select></label>
+              <label
+                >Highest rent per month<select name="max">
+                  <option value="">Any budget</option>
+                </select></label
+              >
+              <label
+                >Bedrooms<select name="beds">
+                  <option value="">Any</option>
+                  <option value="1">1 or more</option>
+                  <option value="2">2 or more</option>
+                  <option value="3">3 or more</option>
+                </select></label
+              >
+              <label
+                >Where do you go daily?<select name="work">
+                  <option value="">Work or school (optional)</option>
+                </select></label
+              >
+            </form>
+            <div class="row">
+              <button id="me">Use my location</button
+              ><button data-reset>Show all areas</button>
+            </div>
+            <p id="geo" role="status"></p>
+            <div id="map" aria-label="Map of rentals in Uganda"></div>
+            <p class="m" id="mapnote" hidden>
+              Street map unavailable here. Pins and area names are still placed
+              by location.
+            </p>
+          </div>
+          <div class="bar">
+            <h2 id="count" aria-live="polite"></h2>
+            <select id="sort" aria-label="Sort by">
+              <option value="new">Newest</option>
+              <option value="near">Nearest</option>
+              <option value="work">Closest to daily place</option>
+              <option value="low">Lowest rent</option>
+              <option value="high">Highest rent</option>
+            </select>
+          </div>
+          <div class="row">
+            <button id="cmp" hidden>Compare saved homes</button>
+          </div>
+          <div class="grid" id="grid"></div>
+        </section>
+        <section id="list" hidden>
+          <h1>List your property.</h1>
+          <p class="m">
+            This preview saves your listing on this device only. Nobody else can
+            see it yet.
+          </p>
+          <form class="form" id="add" novalidate>
+            <label
+              >Title<input
+                name="title"
+                required
+                placeholder="2 bedroom apartment"
+            /></label>
+            <label>Property type<select name="type"></select></label>
+            <label>Area<select name="area"></select></label>
+            <label
+              >Monthly rent (UGX)<input
+                name="rent"
+                type="number"
+                min="1"
+                required
+                placeholder="450000"
+            /></label>
+            <label
+              >Bedrooms<input
+                name="beds"
+                type="number"
+                min="0"
+                value="1"
+                required
+            /></label>
+            <label
+              >Bathrooms<input
+                name="baths"
+                type="number"
+                min="0"
+                value="1"
+                required
+            /></label>
+            <label
+              >Description<textarea name="desc" rows="4" required></textarea>
+            </label>
+            <fieldset id="am"><legend>Amenities</legend></fieldset>
+            <label
+              >Your phone number<input
+                name="phone"
+                type="tel"
+                required
+                placeholder="+256 7XX XXX XXX"
+            /></label>
+            <div class="err" id="err" role="alert"></div>
+            <button class="primary">Preview listing</button>
+          </form>
+        </section>
+        <section id="safety" hidden>
+          <h1>Rent with care.</h1>
+          <div class="cols">
+            <div>
+              <h3>View before you pay</h3>
+              <p>
+                Visit the property in person. Don’t send a deposit or “booking
+                fee” to hold a place you haven’t seen.
+              </p>
+            </div>
+            <div>
+              <h3>Check who you’re dealing with</h3>
+              <p>
+                Ask for proof that the person owns the property or may let it.
+                The LC1 office can help you confirm.
+              </p>
+            </div>
+            <div>
+              <h3>Put it in writing</h3>
+              <p>
+                Agree rent, deposit, months paid in advance, utilities and
+                notice period, and keep a signed copy and receipts.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="m">
+        Zuula Home Uganda. This is a preview: all listings are examples,
+        pictures are drawings, and landlords are not verified.
+      </footer>
+    </div>
+    <dialog id="d"></dialog>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        E = (s) =>
+          String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+      const get = (k) => {
+          try {
+            return JSON.parse(localStorage.getItem(k)) || [];
+          } catch (e) {
+            return [];
+          }
+        },
+        put = (k, v) => {
+          try {
+            localStorage.setItem(k, JSON.stringify(v));
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+      const areas = {
+        Kira: "Wakiso",
+        Najjera: "Wakiso",
+        Kyaliwajjala: "Wakiso",
+        Nansana: "Wakiso",
+        Kyengera: "Wakiso",
+        Kasangati: "Wakiso",
+        Bweyogerere: "Wakiso",
+        Ntinda: "Kampala",
+        Bukoto: "Kampala",
+        Kololo: "Kampala",
+        "Mukono Town": "Mukono",
+        "Jinja City": "Jinja",
+        "Mbarara City": "Mbarara",
+        "Gulu City": "Gulu",
+        "Mbale City": "Mbale",
+        "Masaka City": "Masaka",
+      };
+      const types = [
+        "Single room",
+        "Self-contained room",
+        "Studio / bedsitter",
+        "Apartment",
+        "House",
+        "Hostel",
+        "Commercial space",
+      ];
+      const amen = [
+        "Water",
+        "Electricity",
+        "Security guard",
+        "Parking",
+        "Internet",
+        "Garden",
+        "Fence",
+        "Backup generator",
+      ];
+      const S = (id, title, type, area, rent, beds, baths, a, desc) => ({
+        id,
+        title,
+        type,
+        area,
+        rent,
+        beds,
+        baths,
+        desc,
+        am: a.map((i) => amen[i]),
+      });
+      const seed = [
+        S(
+          1,
+          "2 bedroom apartment",
+          "Apartment",
+          "Kira",
+          450000,
+          2,
+          1,
+          [0, 1, 3, 6],
+          "Upstairs unit in a small walled block, with a sitting room and fitted kitchen sink.",
+        ),
+        S(
+          2,
+          "Self-contained single room",
+          "Self-contained room",
+          "Najjera",
+          250000,
+          1,
+          1,
+          [0, 1, 6],
+          "Tiled room with its own bathroom inside a shared compound.",
+        ),
+        S(
+          3,
+          "Modern studio",
+          "Studio / bedsitter",
+          "Ntinda",
+          600000,
+          1,
+          1,
+          [0, 1, 2, 3, 4],
+          "Open-plan studio with a kitchenette, a short walk from shops and taxis.",
+        ),
+        S(
+          4,
+          "3 bedroom family house",
+          "House",
+          "Kyaliwajjala",
+          1200000,
+          3,
+          2,
+          [0, 1, 3, 5, 6],
+          "Standalone house with its own gate, compound and space for two cars.",
+        ),
+        S(
+          5,
+          "Furnished 2 bedroom apartment",
+          "Apartment",
+          "Bukoto",
+          1800000,
+          2,
+          2,
+          [0, 1, 2, 3, 4, 7],
+          "Furnished flat with a balcony and standby power for the whole block.",
+        ),
+        S(
+          6,
+          "Single room",
+          "Single room",
+          "Nansana",
+          120000,
+          1,
+          0,
+          [0, 1],
+          "Simple room with shared toilet and bathroom in the compound.",
+        ),
+        S(
+          7,
+          "Student hostel room",
+          "Hostel",
+          "Mukono Town",
+          300000,
+          1,
+          1,
+          [0, 1, 2, 4],
+          "Room for one student, with a study desk and a guarded entrance.",
+        ),
+        S(
+          8,
+          "Shop on a busy road",
+          "Commercial space",
+          "Jinja City",
+          700000,
+          0,
+          1,
+          [0, 1, 2],
+          "Ground floor shop with roller shutter and street frontage.",
+        ),
+      ];
+      let mine = get("zuula-mine"),
+        saved = get("zuula-saved"),
+        view = "find",
+        draft;
+      const all = () => [...mine, ...seed],
+        money = (n) => "UGX " + Number(n).toLocaleString("en-UG"),
+        where = (p) => p.area + ", " + areas[p.area];
+      const opts = (a, any) =>
+        (any ? `<option value="">${any}</option>` : "") +
+        a.map((x) => `<option>${x}</option>`).join("");
+      for (const f of ["#f", "#add"]) {
+        $(f + " [name=area]").innerHTML = opts(
+          Object.keys(areas).sort(),
+          f == "#f" && "All areas",
+        );
+        $(f + " [name=type]").innerHTML = opts(types, f == "#f" && "All types");
+      }
+      $("#f [name=max]").innerHTML += [
+        200000, 300000, 500000, 800000, 1200000, 2000000,
+      ]
+        .map((n) => `<option value="${n}">${money(n)}</option>`)
+        .join("");
+      $("#am").innerHTML += amen
+        .map((a) => `<label><input type="checkbox" value="${a}">${a}</label>`)
+        .join("");
+      function pic(p) {
+        const n = Number(String(p.id).slice(-1)) || 1,
+          floors = p.type == "House" ? 1 : 2 + (n % 2),
+          w = 70 + (n % 3) * 14,
+          x = 200 - w,
+          y = 250 - floors * 55;
+        let s = "";
+        for (let i = 0; i < floors; i++)
+          for (let j = 0; j < 4; j++)
+            s += `<rect x="${x + 14 + (j * (w * 2 - 28)) / 4}" y="${y + 14 + i * 55}" width="${w / 4}" height="26" fill="var(--bg)"/>`;
+        return `<svg class="pic" viewBox="0 0 400 300" role="img" aria-label="Drawing of a building, not a photo"><rect x="${x}" y="${y}" width="${w * 2}" height="${floors * 55}" fill="var(--mute)"/><path d="M${x - 12} ${y}H${x + w * 2 + 12}L${x + w * 2 - 20} ${y - 28}H${x + 20}Z" fill="var(--blue)"/>${s}<path d="M20 250H380" stroke="var(--fg)" stroke-width="10"/></svg>`;
+      }
+      const pos = {
+        Kira: [0.397, 32.639],
+        Najjera: [0.372, 32.625],
+        Kyaliwajjala: [0.379, 32.645],
+        Nansana: [0.364, 32.528],
+        Kyengera: [0.296, 32.503],
+        Kasangati: [0.436, 32.603],
+        Bweyogerere: [0.35, 32.664],
+        Ntinda: [0.354, 32.613],
+        Bukoto: [0.35, 32.597],
+        Kololo: [0.33, 32.593],
+        "Mukono Town": [0.353, 32.755],
+        "Jinja City": [0.424, 33.204],
+        "Mbarara City": [-0.607, 30.655],
+        "Gulu City": [2.775, 32.299],
+        "Mbale City": [1.075, 34.175],
+        "Masaka City": [-0.334, 31.734],
+      };
+      let spot = null,
+        map,
+        pins,
+        ring,
+        work;
+      const places = {
+        "Kampala city centre": [0.314, 32.581],
+        "Makerere University": [0.335, 32.568],
+        Nakawa: [0.333, 32.618],
+        ...pos,
+      };
+      $("#f [name=work]").innerHTML += opts(Object.keys(places));
+      const trip = (p) =>
+        work
+          ? km(work, ll(p)).toFixed(1) +
+            " km to your daily place (straight line)"
+          : "";
+      $("#cmp").onclick = () => {
+        const h = all().filter((p) => saved.includes(p.id)),
+          row = (n, f) =>
+            `<tr><th align="left">${n}</th>${h.map((p) => `<td>${f(p)}</td>`).join("")}</tr>`;
+        $("#d").innerHTML =
+          '<button data-close>Close</button><h2>Compare saved homes</h2><div style="overflow-x:auto"><table cellpadding="8">' +
+          row("Home", (p) => E(p.title)) +
+          row("Area", where) +
+          row("Rent", (p) => money(p.rent)) +
+          row("3 months upfront", (p) => money(p.rent * 3)) +
+          row("Bedrooms", (p) => p.beds) +
+          row("Bathrooms", (p) => p.baths) +
+          row("Amenities", (p) => p.am.join(", ")) +
+          (work
+            ? row("Distance", (p) => km(work, ll(p)).toFixed(1) + " km")
+            : "") +
+          "</table></div>";
+        $("#d").showModal();
+      };
+      function extras(p) {
+        const o = (a, sel) =>
+          a
+            .map(
+              (n) =>
+                `<option value="${n}"${n == sel ? " selected" : ""}>${n}</option>`,
+            )
+            .join("");
+        return `<p>${trip(p)}</p><h3>What you’d pay to move in</h3><div class="row" id="calc" data-rent="${p.rent}"><label>Months in advance<select id="adv">${o([1, 2, 3, 6, 12], 3)}</select></label><label>Deposit (months)<select id="dep">${o([0, 1, 2], 1)}</select></label></div><p class="price" id="total" role="status">${money(p.rent * 4)}</p><p class="m">Ask the landlord for the real terms. Utilities are not included.</p><details><summary>Viewing day checklist</summary><fieldset>${["Water runs from the taps", "Own Yaka meter or clear power sharing", "No flood or damp marks", "Road is passable when it rains", "Doors, windows and gate lock", "Toilet flushes and drains"].map((t) => `<label><input type="checkbox">${t}</label>`).join("")}</fieldset></details><p><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(p.title + ", " + where(p) + ": " + money(p.rent) + " / month")}">Ask family or a friend on WhatsApp</a></p>`;
+      }
+      $("#d").onchange = (e) => {
+        if (e.target.id == "adv" || e.target.id == "dep")
+          $("#total").textContent = money(
+            $("#calc").dataset.rent * (+$("#adv").value + +$("#dep").value),
+          );
+      };
+      const ll = (p) => {
+          const k = Number(String(p.id).slice(-1)),
+            c = pos[p.area];
+          return [
+            c[0] + ((k % 3) - 1) * 0.003,
+            c[1] + (k % 2 ? 0.003 : -0.003),
+          ];
+        },
+        km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 111,
+        short = (n) =>
+          n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : Math.round(n / 1000) + "K";
+      function pick(c) {
+        spot = c;
+        $("#sort").value = c ? "near" : "new";
+        render();
+        if (map) map.setView(c || [0.36, 32.62], c ? 13 : 11);
+      }
+      if (window.L) {
+        map = L.map("map", { scrollWheelZoom: false }).setView(
+          [0.36, 32.62],
+          11,
+        );
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap contributors",
+        })
+          .on("tileerror", () => ($("#mapnote").hidden = false))
+          .addTo(map);
+        for (const a in pos)
+          L.marker(pos[a], {
+            interactive: false,
+            keyboard: false,
+            icon: L.divIcon({
+              className: "lbl",
+              html: a,
+              iconSize: [60, 16],
+              iconAnchor: [30, -14],
+            }),
+          }).addTo(map);
+        pins = L.layerGroup().addTo(map);
+        map.on("click", (e) => {
+          $("#f [name=area]").value = "";
+          $("#geo").textContent = "Showing homes near the spot you tapped.";
+          pick([e.latlng.lat, e.latlng.lng]);
+        });
+      } else $("#map").hidden = true;
+      $("#me").onclick = () => {
+        const m = (t) => ($("#geo").textContent = t),
+          no = () =>
+            m("Couldn’t get your location. Choose an area or tap the map.");
+        if (!navigator.geolocation) return no();
+        m("Finding you…");
+        navigator.geolocation.getCurrentPosition(
+          (g) => {
+            $("#f [name=area]").value = "";
+            m("Showing homes near you.");
+            pick([g.coords.latitude, g.coords.longitude]);
+          },
+          no,
+          { timeout: 10000 },
+        );
+      };
+      function render() {
+        const v = Object.fromEntries(new FormData($("#f"))),
+          sv = view == "saved";
+        work = places[v.work];
+        let r = all().filter((p) =>
+          sv
+            ? saved.includes(p.id)
+            : (!spot || km(spot, ll(p)) <= 5) &&
+              (!v.type || p.type == v.type) &&
+              (!v.max || p.rent <= +v.max) &&
+              (!v.beds || p.beds >= +v.beds),
+        );
+        const s = $("#sort").value;
+        $("#cmp").hidden = !(sv && r.length > 1);
+        r.sort((a, b) =>
+          s == "work" && work
+            ? km(work, ll(a)) - km(work, ll(b))
+            : s == "near" && spot
+              ? km(spot, ll(a)) - km(spot, ll(b))
+              : s == "low"
+                ? a.rent - b.rent
+                : s == "high"
+                  ? b.rent - a.rent
+                  : (b.created || b.id) - (a.created || a.id),
+        );
+        $("#count").textContent =
+          (sv ? "Saved: " : "") +
+          r.length +
+          (r.length == 1 ? " home" : " homes") +
+          (!sv && spot ? " within 5 km" : "");
+        if (map) {
+          pins.clearLayers();
+          if (ring) ring.remove();
+          ring =
+            spot &&
+            L.circle(spot, {
+              radius: 5000,
+              color: "#1565c0",
+              weight: 2,
+              fillOpacity: 0.06,
+              interactive: false,
+            }).addTo(map);
+          r.forEach((p) =>
+            L.marker(ll(p), {
+              title: p.title + ", " + money(p.rent),
+              icon: L.divIcon({
+                className: "pin",
+                html: short(p.rent),
+                iconSize: [56, 28],
+              }),
+            })
+              .on("click", () => show(p))
+              .addTo(pins),
+          );
+        }
+        $("#grid").innerHTML =
+          r
+            .map(
+              (p) =>
+                `<article class="card"><button class="open" data-open="${p.id}">${pic(p)}<span class="price">${money(p.rent)} / month</span><h3>${E(p.title)}</h3><span class="m">${where(p)}<br>${work ? trip(p) + "<br>" : ""}${p.created ? "Your draft, on this device" : "Example listing"}</span></button><button class="save" data-save="${p.id}" aria-pressed="${saved.includes(p.id)}">${saved.includes(p.id) ? "Saved" : "Save"}</button></article>`,
+            )
+            .join("") ||
+          (sv
+            ? "<p>Nothing saved yet. Choose “Save” on a home to keep it here.</p>"
+            : "<div><p>No homes match. Try a nearby area or a higher budget.</p><button data-reset>Clear filters</button></div>");
+      }
+      function go(v) {
+        view = v;
+        const b = v == "find" || v == "saved";
+        $("#browse").hidden = !b;
+        $("#hero").hidden = v != "find";
+        $("#list").hidden = v != "list";
+        $("#safety").hidden = v != "safety";
+        document
+          .querySelectorAll("nav [data-go]")
+          .forEach((x) =>
+            x.dataset.go == v
+              ? x.setAttribute("aria-current", "page")
+              : x.removeAttribute("aria-current"),
+          );
+        if (b) render();
+        if (map && v == "find") map.invalidateSize();
+        scrollTo(0, 0);
+      }
+      function show(p, preview) {
+        const d = $("#d"),
+          tel = p.phone;
+        d.innerHTML =
+          `<button data-close>Close</button>${pic(p)}<span class="price">${money(p.rent)} / month</span><h2 style="margin:4px 0">${E(p.title)}</h2><p class="m">${where(p)}. ${p.type}. Bedrooms: ${p.beds}. Bathrooms: ${p.baths}.</p><p>${E(p.desc)}</p><p><b>Amenities:</b> ${p.am.join(", ") || "None listed"}</p>` +
+          (preview
+            ? '<div class="row"><button class="primary" data-publish>Save listing</button></div>'
+            : `<div class="row">${tel ? `<a href="tel:+${tel}">Call +${tel}</a> <a href="https://wa.me/${tel}" target="_blank" rel="noopener">Message on WhatsApp</a>` : '<button class="primary" data-contact>Call landlord</button><button data-contact>WhatsApp</button>'}</div><div class="row"><button data-share="${p.id}">Copy details</button>${p.created ? `<button data-del="${p.id}">Delete draft</button>` : "<button data-report>Report listing</button>"}</div>`) +
+          '<p id="note" role="status"></p>' +
+          (preview ? "" : extras(p));
+        if (!d.open) d.showModal();
+      }
+      document.addEventListener("click", (e) => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        const q = t.dataset,
+          note = (m) => ($("#note").textContent = m);
+        if (q.go) go(q.go);
+        if (q.open) show(all().find((p) => p.id == q.open));
+        if (q.save) {
+          const i = +q.save;
+          saved = saved.includes(i)
+            ? saved.filter((x) => x != i)
+            : [...saved, i];
+          put("zuula-saved", saved);
+          render();
+        }
+        if ("reset" in q) {
+          $("#f").reset();
+          $("#geo").textContent = "";
+          pick(null);
+        }
+        if ("close" in q) $("#d").close();
+        if ("contact" in q)
+          note("This is an example listing, so it has no landlord to contact.");
+        if ("report" in q)
+          note("Reporting isn’t connected yet. No report was sent.");
+        if (q.share) {
+          const p = all().find((p) => p.id == q.share),
+            txt = `${p.title}, ${where(p)}: ${money(p.rent)} / month`;
+          Promise.resolve()
+            .then(() => navigator.clipboard.writeText(txt))
+            .then(
+              () => note("Copied."),
+              () => note(txt),
+            );
+        }
+        if ("publish" in q) {
+          mine = [draft, ...mine];
+          const ok = put("zuula-mine", mine);
+          $("#d").close();
+          $("#add").reset();
+          $("#f").reset();
+          spot = null;
+          $("#sort").value = "new";
+          go("find");
+          if (!ok)
+            $("#count").textContent +=
+              " (draft kept until you close this page)";
+        }
+        if (q.del) {
+          if (!t.dataset.sure) {
+            t.dataset.sure = 1;
+            t.textContent = "Tap again to delete";
+            return;
+          }
+          mine = mine.filter((p) => p.id != q.del);
+          put("zuula-mine", mine);
+          $("#d").close();
+          render();
+        }
+      });
+      $("#f").onchange = (e) => {
+        if (e.target.name == "area") {
+          $("#geo").textContent = "";
+          pick(pos[e.target.value] || null);
+        } else render();
+      };
+      $("#sort").onchange = render;
+      $("#f").onsubmit = (e) => e.preventDefault();
+      $("#add").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target,
+          v = Object.fromEntries(new FormData(f)),
+          ph = v.phone.replace(/[\s-]/g, "").match(/^(?:\+?256|0)(7\d{8})$/);
+        const bad =
+          !v.title.trim() || !v.desc.trim()
+            ? "Add a title and a description."
+            : !(+v.rent > 0)
+              ? "Enter the monthly rent in UGX."
+              : v.beds === "" || v.baths === "" || +v.beds < 0 || +v.baths < 0
+                ? "Enter the number of bedrooms and bathrooms."
+                : !ph
+                  ? "Enter a Ugandan mobile number, such as 07XX XXX XXX."
+                  : "";
+        $("#err").textContent = bad;
+        if (bad) return;
+        const now = Date.now();
+        draft = {
+          ...v,
+          id: now,
+          created: now,
+          rent: +v.rent,
+          beds: +v.beds,
+          baths: +v.baths,
+          phone: "256" + ph[1],
+          am: [...f.querySelectorAll(":checked")].map((x) => x.value),
+        };
+        show(draft, true);
+      };
+      go("find");
+    </script>
+  </body>
+</html>
