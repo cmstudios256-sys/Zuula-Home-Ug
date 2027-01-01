@@ -275,8 +275,8 @@ onBeforeUnmount(() => {
   <div class="app-shell">
     <header class="site-header">
       <a class="brand" href="#top" aria-label="Zuula Home, home" @click.prevent="chooseScreen('find')">
-        <span class="brand-mark" aria-hidden="true">z</span>
-        <span>zuula<span class="brand-home">home</span></span>
+        <img class="brand-logo" src="/zuula-home-logo.png" alt="" />
+        <span>Zuula Home</span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
         <button :class="{ active: screen === 'find' }" @click="chooseScreen('find')">Find a home</button>
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
-    <footer class="site-footer"><a class="brand footer-brand" href="#top" @click.prevent="chooseScreen('find')"><span class="brand-mark">z</span><span>zuula<span class="brand-home">home</span></span></a><span>Find Your Next Home Directly.</span><span>Preview only · Example listings · No landlords verified</span></footer>
+    <footer class="site-footer"><a class="brand footer-brand" href="#top" aria-label="Zuula Home, home" @click.prevent="chooseScreen('find')"><img class="brand-logo" src="/zuula-home-logo.png" alt="" /><span>Zuula Home</span></a><span>Find Your Next Home Directly.</span><span>Preview only · Example listings · No landlords verified</span></footer>
 
     <dialog ref="detailsDialog" class="details-dialog" @close="selected = null">
       <template v-if="selected">

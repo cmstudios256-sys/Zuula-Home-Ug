@@ -33,6 +33,7 @@ moderation, uploads, and backend persistence are not connected.
 - `src/data.ts` — sample listings and Uganda area data
 - `src/types.ts` — shared TypeScript types
 - `src/style.css` — responsive design system and layout
+- `public/zuula-home-logo.png` — Zuula Home brand mark used in the app
 - `archive/zuula-home-static.html` — original standalone prototype
 - `Zuula_Home_Uganda_Comprehensive_Project_Report.md` — product handover
 
