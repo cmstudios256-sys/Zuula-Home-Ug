@@ -3,8 +3,8 @@
 **Product:** Zuula Home Uganda\
 **Tagline:** Find Your Next Home Directly.\
 **Category:** Uganda-focused rental marketplace / PropTech\
-**Target platforms:** Android and iOS\
-**Mobile framework direction:** Flutter\
+**Current target:** Responsive web application\
+**Current frontend:** Vue 3 + TypeScript + Vite\
 **Design workflow:** Google Stitch\
 **AI-assisted implementation direction:** Google Antigravity (Cursor may
 also be used)\
@@ -47,6 +47,18 @@ help a tenant find a suitable rental and contact the responsible
 landlord directly.
 
 **Core promise:** Find Your Next Home Directly.
+
+### Current implementation update --- 1 January 2027
+
+The founder has changed the current implementation direction to a
+responsive Vue 3 and TypeScript web application. The previous Flutter
+direction below is historical and is superseded for the current phase.
+Whether to build native mobile apps later remains open.
+
+The repository now contains the first Vue conversion of the browser
+prototype. It is still a local preview: listings are examples, landlord
+drafts and saved homes use browser storage, and there is no production
+backend or connected reporting flow.
 
 ------------------------------------------------------------------------
 
@@ -234,7 +246,7 @@ and Google Material 3 usability principles.
   Error        Red                 `#D32F2F`
 
 This is the current working palette, not a final audited design system.
-Refine it in Stitch and implement it centrally in Flutter.
+Refine it in Stitch and implement it centrally in the Vue design system.
 
 ### Design system
 
@@ -756,7 +768,21 @@ UI. Use role permissions and audit logging.
 
 ## 9. Technology direction
 
-### Confirmed direction
+### Current implementation direction
+
+-   Frontend: Vue 3 with TypeScript single-file components
+-   Build tool: Vite
+-   UI approach: Vue Composition API and responsive CSS
+-   Map preview: Leaflet with OpenStreetMap tiles
+-   Current data: typed local sample data and browser local storage for
+    demo-only saves and drafts
+-   Target: responsive web application
+
+The Vue implementation replaces the earlier Flutter direction for this
+phase. Native mobile apps may be reconsidered after validating the web
+MVP and marketplace workflows.
+
+### Previous direction (superseded for this phase)
 
 -   Mobile framework: **Flutter**
 -   Language: Dart
@@ -1153,9 +1179,9 @@ beginning.
 
 ## 14. Stitch design workflow and prompts
 
-The founder chose Google Stitch to generate the UI before Flutter
-implementation. Stitch is the design environment; Antigravity is
-intended to help implement the designs.
+The founder chose Google Stitch to generate the UI. The original plan
+paired it with Flutter; the current implementation uses Vue 3 and
+TypeScript instead.
 
 The prompts were deliberately separated into modules.
 
@@ -1244,6 +1270,9 @@ Desktop web screens:
 
 ## 15. Antigravity implementation workflow
 
+This section records the former Flutter workflow. It is historical; use
+the current Vue and TypeScript repository for implementation.
+
 Expected workflow:
 
 1.  Finalize Stitch design system.
@@ -1253,20 +1282,21 @@ Expected workflow:
 5.  Decide whether admin is a separate web application.
 6.  Connect/export Stitch designs using the supported integration
     available at that time.
-7.  Create Flutter project.
+7.  Create and configure the Vue 3 + TypeScript project.
 8.  Establish architecture and conventions.
 9.  Implement design system.
 10. Build one feature at a time.
 11. Test each feature.
 12. Integrate backend incrementally.
 13. Add media, maps, notifications, and advanced services.
-14. Test on actual devices.
+14. Verify responsive behaviour in current browsers and devices.
 15. Prepare release builds.
 
 A Stitch--Antigravity MCP integration was discussed. Verify current
 official documentation for exact setup, permissions, API-key
 requirements, and supported design-to-code behaviour. A design
-connection does not automatically produce production-ready Flutter code.
+connection does not automatically produce production-ready application
+code.
 
 ### AI coding-agent rules
 
@@ -1288,64 +1318,27 @@ connection does not automatically produce production-ready Flutter code.
 
 ------------------------------------------------------------------------
 
-## 16. Suggested Flutter project structure
+## 16. Current Vue project structure
 
-Illustrative feature-first structure:
+Current implementation structure:
 
 ``` text
-zuula_home/
-├── android/
-├── ios/
-├── assets/
-│   ├── images/
-│   ├── icons/
-│   └── fonts/
-├── lib/
-│   ├── app/
-│   │   ├── app.dart
-│   │   ├── router/
-│   │   └── bootstrap/
-│   ├── core/
-│   │   ├── config/
-│   │   ├── constants/
-│   │   ├── errors/
-│   │   ├── network/
-│   │   ├── storage/
-│   │   ├── theme/
-│   │   ├── utils/
-│   │   └── widgets/
-│   ├── features/
-│   │   ├── authentication/
-│   │   │   ├── data/
-│   │   │   ├── domain/
-│   │   │   └── presentation/
-│   │   ├── tenant/
-│   │   │   ├── home/
-│   │   │   ├── search/
-│   │   │   ├── map/
-│   │   │   ├── property_details/
-│   │   │   ├── saved/
-│   │   │   └── profile/
-│   │   ├── landlord/
-│   │   │   ├── dashboard/
-│   │   │   ├── add_property/
-│   │   │   ├── listings/
-│   │   │   ├── analytics/
-│   │   │   ├── verification/
-│   │   │   └── profile/
-│   │   ├── messaging/
-│   │   ├── notifications/
-│   │   └── shared/
-│   └── main.dart
-├── test/
-├── integration_test/
-├── pubspec.yaml
+zuula-home-uganda/
+├── src/
+│   ├── App.vue
+│   ├── data.ts
+│   ├── main.ts
+│   ├── style.css
+│   └── types.ts
+├── index.html
+├── package.json
+├── tsconfig.json
 └── README.md
 ```
 
-This is a starting proposal. Do not create empty folders without a
-concrete need. The admin dashboard may be a separate web project with
-its own deployment pipeline.
+Grow the structure around implemented features. Do not create empty
+folders without a concrete need. The admin dashboard may be a separate
+web project with its own deployment pipeline.
 
 ------------------------------------------------------------------------
 
@@ -1368,18 +1361,18 @@ its own deployment pipeline.
 **Deliverables:** Product requirements, architecture decision record,
 initial schema, API specification, release scope.
 
-### Phase 1 --- Design and app foundation
+### Phase 1 --- Design and web app foundation
 
 -   Finalize Stitch design system.
--   Create Flutter project.
--   Configure Android/iOS.
+-   Create the Vue 3 + TypeScript web application.
+-   Configure browser targets and responsive layout.
 -   Set up theme/components.
 -   Configure navigation and state management.
 -   Configure linting/formatting.
 -   Set up Git and repeatable builds.
 -   Add initial tests.
 
-**Deliverable:** Runnable Flutter shell using the approved design
+**Deliverable:** Runnable responsive Vue shell using the approved design
 system.
 
 ### Phase 2 --- Authentication and profiles
@@ -1684,7 +1677,8 @@ The next AI assistant must preserve this distinction.
   Localization                        Ugandan locations, phone numbers,
                                       maps, and property imagery
 
-  Mobile framework                    Flutter
+  Frontend (current phase)            Vue 3 + TypeScript + Vite,
+                                      responsive web application
 
   Design tool                         Google Stitch
 
@@ -1740,7 +1734,7 @@ Do not present unresolved decisions as founder-approved choices.
 You are taking over product and technical planning for **Zuula Home
 Uganda**. Treat this report as the current handover document.
 
-Act as a senior product strategist, Flutter architect, backend engineer,
+Act as a senior product strategist, Vue architect, backend engineer,
 and UX reviewer.
 
 ### Responsibilities
@@ -1750,7 +1744,7 @@ and UX reviewer.
 -   Keep the product localized to Uganda.
 -   Protect the direct landlord-to-tenant model.
 -   Prioritize a usable MVP.
--   Help translate Stitch designs into maintainable Flutter code.
+-   Help translate Stitch designs into maintainable Vue and TypeScript.
 -   Review generated code rather than trusting it automatically.
 -   Document architectural decisions.
 -   Identify security, privacy, performance, and cost risks early.
@@ -1778,8 +1772,7 @@ and UX reviewer.
 ### Immediate next steps
 
 1.  Summarize the product to confirm understanding.
-2.  Ask for the current state of Stitch designs and whether a Flutter
-    repository exists.
+2.  Review the current Vue repository and the state of Stitch designs.
 3.  Confirm the MVP scope.
 4.  Compare and recommend backend architecture.
 5.  Define the initial data model and API contract.

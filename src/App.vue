@@ -1,0 +1,365 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { amenityOptions, areaCoordinates, areaDistricts, dailyPlaces, propertyTypes, sampleListings } from './data'
+import type { Coordinates, Listing, Screen } from './types'
+
+const readStorage = <T,>(key: string, fallback: T): T => {
+  try {
+    const value = localStorage.getItem(key)
+    return value ? (JSON.parse(value) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+const persist = (key: string, value: unknown): boolean => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    return true
+  } catch {
+    return false
+  }
+}
+
+const screen = ref<Screen>('find')
+const ownListings = ref<Listing[]>(readStorage('zuula-mine', []))
+const savedIds = ref<number[]>(readStorage('zuula-saved', []))
+const selected = ref<Listing | null>(null)
+const previewMode = ref(false)
+const statusMessage = ref('')
+const formError = ref('')
+const spot = ref<Coordinates | null>(null)
+const dailyPlace = ref('')
+const mapElement = ref<HTMLElement | null>(null)
+const detailsDialog = ref<HTMLDialogElement | null>(null)
+const sortBy = ref('new')
+const filters = reactive({ area: '', type: '', maxRent: '', beds: '' })
+const draftForm = reactive({ title: '', type: propertyTypes[0], area: 'Kira', rent: '', beds: '1', baths: '1', description: '', phone: '', amenities: [] as string[] })
+const advanceMonths = ref(3)
+const depositMonths = ref(1)
+
+const allListings = computed(() => [...ownListings.value, ...sampleListings])
+const selectedDailyPlace = computed(() => dailyPlaces[dailyPlace.value] ?? null)
+const savedListings = computed(() => savedIds.value.map((id) => allListings.value.find((item) => item.id === id)).filter((item): item is Listing => Boolean(item)))
+
+function coordsFor(listing: Listing): Coordinates {
+  const center = areaCoordinates[listing.area] ?? areaCoordinates.Kira
+  const suffix = Math.abs(listing.id) % 10
+  return { lat: center.lat + ((suffix % 3) - 1) * 0.003, lng: center.lng + (suffix % 2 ? 0.003 : -0.003) }
+}
+
+function distanceKm(a: Coordinates, b: Coordinates): number {
+  const lat = ((a.lat + b.lat) / 2) * (Math.PI / 180)
+  const x = (b.lng - a.lng) * Math.cos(lat)
+  const y = b.lat - a.lat
+  return Math.sqrt(x * x + y * y) * 111.2
+}
+
+const visibleListings = computed(() => {
+  const results = allListings.value.filter((item) => {
+    if (screen.value === 'saved') return savedIds.value.includes(item.id)
+    if (spot.value && distanceKm(spot.value, coordsFor(item)) > 5) return false
+    if (filters.area && item.area !== filters.area) return false
+    if (filters.type && item.type !== filters.type) return false
+    if (filters.maxRent && item.rent > Number(filters.maxRent)) return false
+    if (filters.beds && item.beds < Number(filters.beds)) return false
+    return true
+  })
+  const place = selectedDailyPlace.value
+  return results.sort((a, b) => {
+    if (sortBy.value === 'low') return a.rent - b.rent
+    if (sortBy.value === 'high') return b.rent - a.rent
+    if (sortBy.value === 'near' && spot.value) return distanceKm(spot.value, coordsFor(a)) - distanceKm(spot.value, coordsFor(b))
+    if (sortBy.value === 'work' && place) return distanceKm(place, coordsFor(a)) - distanceKm(place, coordsFor(b))
+    return (b.created ?? b.id) - (a.created ?? a.id)
+  })
+})
+
+const moveInTotal = computed(() => (Number(selected.value?.rent ?? 0) * (advanceMonths.value + depositMonths.value)))
+const formattedRent = (amount: number) => `UGX ${amount.toLocaleString('en-UG')}`
+const areaLabel = (area: string) => `${area}, ${areaDistricts[area] ?? 'Uganda'}`
+const resultLabel = computed(() => `${screen.value === 'saved' ? 'Saved: ' : ''}${visibleListings.value.length} ${visibleListings.value.length === 1 ? 'home' : 'homes'}${screen.value === 'find' && spot.value ? ' within 5 km' : ''}`)
+
+function chooseScreen(next: Screen) {
+  screen.value = next
+  statusMessage.value = ''
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (next === 'find') nextTick(() => map?.invalidateSize())
+}
+
+function chooseArea() {
+  spot.value = filters.area ? areaCoordinates[filters.area] ?? null : null
+  if (spot.value) sortBy.value = 'near'
+  else if (sortBy.value === 'near') sortBy.value = 'new'
+  nextTick(() => {
+    if (spot.value) map?.setView([spot.value.lat, spot.value.lng], 13)
+    else map?.setView([0.36, 32.62], 7)
+  })
+}
+
+function clearFilters() {
+  filters.area = ''
+  filters.type = ''
+  filters.maxRent = ''
+  filters.beds = ''
+  spot.value = null
+  sortBy.value = 'new'
+  statusMessage.value = ''
+  map?.setView([0.36, 32.62], 7)
+}
+
+function toggleSaved(listing: Listing) {
+  savedIds.value = savedIds.value.includes(listing.id)
+    ? savedIds.value.filter((id) => id !== listing.id)
+    : [...savedIds.value, listing.id]
+  persist('zuula-saved', savedIds.value)
+}
+
+function openListing(listing: Listing, preview = false) {
+  selected.value = listing
+  previewMode.value = preview
+  statusMessage.value = ''
+  nextTick(() => detailsDialog.value?.showModal())
+}
+
+function resetDraft() {
+  Object.assign(draftForm, { title: '', type: propertyTypes[0], area: 'Kira', rent: '', beds: '1', baths: '1', description: '', phone: '', amenities: [] })
+  formError.value = ''
+}
+
+function submitDraft() {
+  const phone = draftForm.phone.replace(/[\s-]/g, '').match(/^(?:\+?256|0)(7\d{8})$/)
+  if (!draftForm.title.trim() || !draftForm.description.trim()) {
+    formError.value = 'Add a title and a description.'
+    return
+  }
+  if (!Number(draftForm.rent) || Number(draftForm.rent) < 1) {
+    formError.value = 'Enter the monthly rent in UGX.'
+    return
+  }
+  if (draftForm.beds === '' || draftForm.baths === '' || Number(draftForm.beds) < 0 || Number(draftForm.baths) < 0) {
+    formError.value = 'Enter the number of bedrooms and bathrooms.'
+    return
+  }
+  if (!phone) {
+    formError.value = 'Enter a Ugandan mobile number, such as 07XX XXX XXX.'
+    return
+  }
+  const listing: Listing = {
+    id: Date.now(), created: Date.now(), title: draftForm.title.trim(), type: draftForm.type,
+    area: draftForm.area, rent: Number(draftForm.rent), beds: Number(draftForm.beds),
+    baths: Number(draftForm.baths), description: draftForm.description.trim(),
+    phone: `256${phone[1]}`, amenities: [...draftForm.amenities],
+  }
+  openListing(listing, true)
+}
+
+function publishDraft() {
+  if (!selected.value) return
+  ownListings.value = [selected.value, ...ownListings.value]
+  const stored = persist('zuula-mine', ownListings.value)
+  detailsDialog.value?.close()
+  selected.value = null
+  resetDraft()
+  clearFilters()
+  chooseScreen('find')
+  statusMessage.value = stored ? 'Your draft is saved on this device.' : 'Could not save this draft. It will remain until you close this page.'
+}
+
+function deleteDraft(listing: Listing) {
+  ownListings.value = ownListings.value.filter((item) => item.id !== listing.id)
+  persist('zuula-mine', ownListings.value)
+  savedIds.value = savedIds.value.filter((id) => id !== listing.id)
+  persist('zuula-saved', savedIds.value)
+  detailsDialog.value?.close()
+  selected.value = null
+}
+
+async function copyDetails(listing: Listing) {
+  const text = `${listing.title}, ${areaLabel(listing.area)}: ${formattedRent(listing.rent)} / month`
+  try {
+    await navigator.clipboard.writeText(text)
+    statusMessage.value = 'Property details copied.'
+  } catch {
+    statusMessage.value = text
+  }
+}
+
+function useMyLocation() {
+  if (!navigator.geolocation) {
+    statusMessage.value = 'Choose an area or tap the map to search nearby.'
+    return
+  }
+  statusMessage.value = 'Finding your location…'
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      filters.area = ''
+      spot.value = { lat: coords.latitude, lng: coords.longitude }
+      sortBy.value = 'near'
+      map?.setView([coords.latitude, coords.longitude], 13)
+      statusMessage.value = 'Showing homes near you.'
+    },
+    () => { statusMessage.value = 'Could not get your location. Choose an area or tap the map.' },
+    { timeout: 10000 },
+  )
+}
+
+let map: L.Map | null = null
+let listingLayer: L.LayerGroup | null = null
+let searchRadius: L.Circle | null = null
+
+function refreshMap() {
+  if (!map || !listingLayer) return
+  listingLayer.clearLayers()
+  searchRadius?.remove()
+  searchRadius = spot.value ? L.circle([spot.value.lat, spot.value.lng], { radius: 5000, color: '#1565c0', weight: 2, fillOpacity: 0.06, interactive: false }).addTo(map) : null
+  for (const listing of visibleListings.value) {
+    const marker = L.marker(coordsFor(listing), {
+      icon: L.divIcon({ className: 'zuula-map-pin', html: `<span>${Math.round(listing.rent / 1000)}K</span>`, iconSize: [60, 34], iconAnchor: [30, 17] }),
+      title: `${listing.title}, ${formattedRent(listing.rent)}`,
+    })
+    marker.on('click', () => openListing(listing))
+    marker.addTo(listingLayer)
+  }
+}
+
+function setupMap() {
+  if (!mapElement.value || map) return
+  map = L.map(mapElement.value, { scrollWheelZoom: false }).setView([0.36, 32.62], 7)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors',
+  }).addTo(map)
+  listingLayer = L.layerGroup().addTo(map)
+  map.on('click', (event: L.LeafletMouseEvent) => {
+    filters.area = ''
+    spot.value = { lat: event.latlng.lat, lng: event.latlng.lng }
+    sortBy.value = 'near'
+    statusMessage.value = 'Showing homes within 5 km of the selected point.'
+  })
+  refreshMap()
+}
+
+watch([visibleListings, spot], refreshMap, { deep: true })
+watch(screen, async (nextScreen) => {
+  if (nextScreen === 'find') {
+    await nextTick()
+    setupMap()
+    map?.invalidateSize()
+  } else {
+    map?.remove()
+    map = null
+    listingLayer = null
+    searchRadius = null
+  }
+})
+onMounted(() => nextTick(setupMap))
+onBeforeUnmount(() => {
+  map?.remove()
+  map = null
+})
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Zuula Home, home" @click.prevent="chooseScreen('find')">
+        <span class="brand-mark" aria-hidden="true">z</span>
+        <span>zuula<span class="brand-home">home</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button :class="{ active: screen === 'find' }" @click="chooseScreen('find')">Find a home</button>
+        <button :class="{ active: screen === 'saved' }" @click="chooseScreen('saved')">Saved <span v-if="savedIds.length" class="nav-count">{{ savedIds.length }}</span></button>
+        <button :class="{ active: screen === 'list' }" @click="chooseScreen('list')">List my property</button>
+        <button :class="{ active: screen === 'safety' }" @click="chooseScreen('safety')">Safety</button>
+      </nav>
+      <button class="header-cta" @click="chooseScreen('list')">List a home <span aria-hidden="true">↗</span></button>
+    </header>
+
+    <main id="top">
+      <section v-if="screen === 'find' || screen === 'saved'" class="browse-view">
+        <div v-if="screen === 'find'" class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Uganda, closer to home</p>
+            <h1>Find your next home <span>directly.</span></h1>
+            <p class="hero-subtitle">Explore places in the neighbourhoods you know. Connect with the landlord, without the runaround.</p>
+            <div class="hero-proof"><span class="proof-icon">⌖</span><span>Start with a place you want to live</span></div>
+          </div>
+          <div class="hero-note"><span class="note-spark">✳</span><p><strong>A better way to look.</strong><br />Browse at your pace, then reach out directly.</p></div>
+        </div>
+
+        <section v-if="screen === 'find'" class="search-panel" aria-label="Search rental homes">
+          <label class="search-field location-field"><span class="field-icon">⌖</span><span class="field-content"><span class="field-label">Neighbourhood</span><select v-model="filters.area" @change="chooseArea"><option value="">Everywhere in Uganda</option><option v-for="area in Object.keys(areaDistricts).sort()" :key="area" :value="area">{{ area }}, {{ areaDistricts[area] }}</option></select></span></label>
+          <label class="search-field"><span class="field-icon">⌂</span><span class="field-content"><span class="field-label">Property type</span><select v-model="filters.type"><option value="">Any type</option><option v-for="type in propertyTypes" :key="type">{{ type }}</option></select></span></label>
+          <label class="search-field"><span class="field-icon">UGX</span><span class="field-content"><span class="field-label">Monthly budget</span><select v-model="filters.maxRent"><option value="">Any budget</option><option v-for="amount in [200000, 300000, 500000, 800000, 1200000, 2000000]" :key="amount" :value="amount">Up to {{ formattedRent(amount) }}</option></select></span></label>
+          <label class="search-field"><span class="field-icon">▤</span><span class="field-content"><span class="field-label">Bedrooms</span><select v-model="filters.beds"><option value="">Any number</option><option value="1">1 or more</option><option value="2">2 or more</option><option value="3">3 or more</option></select></span></label>
+          <button class="search-submit" @click="statusMessage = 'Your results update as you choose filters.'">Explore homes <span aria-hidden="true">→</span></button>
+        </section>
+
+        <div v-if="screen === 'find'" class="map-tools">
+          <label class="daily-place"><span>Near my daily place</span><select v-model="dailyPlace"><option value="">Choose a destination</option><option v-for="name in Object.keys(dailyPlaces)" :key="name" :value="name">{{ name }}</option></select></label>
+          <div class="map-actions"><button class="quiet-button" @click="useMyLocation"><span aria-hidden="true">◎</span> Use my location</button><button class="quiet-button" @click="clearFilters">Show all areas</button></div>
+        </div>
+        <p v-if="statusMessage" class="live-message" role="status">{{ statusMessage }}</p>
+        <div v-if="screen === 'find'" ref="mapElement" class="map-canvas" aria-label="Map of rental homes in Uganda"></div>
+
+        <div class="results-heading">
+          <div><p class="eyebrow">{{ screen === 'saved' ? 'Your shortlist' : 'A place to begin' }}</p><h2>{{ screen === 'saved' ? 'Saved homes' : 'Homes to explore' }}</h2><p class="results-count" aria-live="polite">{{ resultLabel }}</p></div>
+          <label class="sort-select"><span>Sort by</span><select v-model="sortBy"><option value="new">Recently added</option><option value="near">Nearest</option><option value="work">Closest to daily place</option><option value="low">Lowest rent</option><option value="high">Highest rent</option></select></label>
+        </div>
+
+        <div v-if="visibleListings.length" class="listing-grid">
+          <article v-for="(listing, index) in visibleListings" :key="listing.id" class="listing-card">
+            <button class="listing-open" @click="openListing(listing)">
+              <div class="property-art" :class="`art-${index % 4}`" aria-hidden="true"><span class="art-tag">{{ listing.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ listing.area }}</span></div>
+              <div class="listing-info"><div class="listing-meta"><span>{{ areaLabel(listing.area) }}</span><span class="listing-dot"></span><span>{{ listing.beds }} {{ listing.beds === 1 ? 'bed' : 'beds' }}</span></div><h3>{{ listing.title }}</h3><p class="listing-description">{{ listing.description }}</p><div class="listing-bottom"><p class="listing-price">{{ formattedRent(listing.rent) }} <span>/ month</span></p><span class="sample-label">{{ listing.created ? 'Your draft' : 'Example' }}</span></div></div>
+            </button>
+            <button class="save-button" :aria-pressed="savedIds.includes(listing.id)" :aria-label="savedIds.includes(listing.id) ? 'Remove from saved homes' : 'Save home'" @click="toggleSaved(listing)"><span aria-hidden="true">{{ savedIds.includes(listing.id) ? '♥' : '♡' }}</span></button>
+          </article>
+        </div>
+        <div v-else class="empty-state"><span class="empty-icon">⌂</span><h3>{{ screen === 'saved' ? 'Your shortlist is waiting.' : 'No homes match just yet.' }}</h3><p>{{ screen === 'saved' ? 'Save a home to keep it close while you decide.' : 'Try another area or loosen one of your filters.' }}</p><button class="quiet-button" @click="clearFilters">Clear filters</button></div>
+        <div v-if="screen === 'saved' && savedListings.length > 1" class="compare-panel"><div><p class="eyebrow">Take a closer look</p><h3>Compare your saved homes</h3></div><div class="compare-list"><div v-for="item in savedListings" :key="item.id"><span>{{ item.title }}</span><strong>{{ formattedRent(item.rent) }}</strong><small>{{ item.beds }} beds · {{ item.area }}</small></div></div></div>
+      </section>
+
+      <section v-else-if="screen === 'list'" class="form-page">
+        <div class="form-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> For landlords</p><h1>Put your place <span>on the map.</span></h1><p>Give someone a clear picture of their next home. This preview saves your listing on this device only.</p><div class="form-step"><span>01</span><span>Property details</span><div></div><span>Preview</span></div></div>
+        <form class="property-form" @submit.prevent="submitDraft">
+          <div class="form-section-head"><span class="section-number">01</span><div><h2>Tell us about the place</h2><p>Start with the details tenants need to make a good choice.</p></div></div>
+          <label class="form-control full-width">Listing title<input v-model="draftForm.title" required maxlength="80" placeholder="e.g. 2 bedroom apartment in Kira" /></label>
+          <div class="form-row"><label class="form-control">Property type<select v-model="draftForm.type"><option v-for="type in propertyTypes" :key="type">{{ type }}</option></select></label><label class="form-control">Neighbourhood<select v-model="draftForm.area"><option v-for="area in Object.keys(areaDistricts).sort()" :key="area">{{ area }}</option></select></label></div>
+          <div class="form-row"><label class="form-control">Monthly rent <span class="input-with-prefix"><span>UGX</span><input v-model="draftForm.rent" type="number" min="1" required placeholder="450000" /></span></label><label class="form-control">Bedrooms<input v-model="draftForm.beds" type="number" min="0" required /></label><label class="form-control">Bathrooms<input v-model="draftForm.baths" type="number" min="0" required /></label></div>
+          <label class="form-control full-width">Description<textarea v-model="draftForm.description" required rows="4" maxlength="1000" placeholder="Share the details that help someone picture living here."></textarea></label>
+          <fieldset class="amenity-fieldset"><legend>Amenities</legend><label v-for="amenity in amenityOptions" :key="amenity" class="amenity-option"><input v-model="draftForm.amenities" type="checkbox" :value="amenity" /><span>{{ amenity }}</span></label></fieldset>
+          <label class="form-control full-width">Ugandan mobile number<input v-model="draftForm.phone" type="tel" required placeholder="+256 7XX XXX XXX" /></label>
+          <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+          <div class="form-submit-row"><p>Listings in this preview are stored only in your browser.</p><button class="search-submit" type="submit">Preview listing <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>
+
+      <section v-else class="safety-page">
+        <div class="safety-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> A little care goes a long way</p><h1>Rent with <span>care.</span></h1><p>Take time to check a place and the person offering it. A good home search should feel clear from the first conversation.</p></div>
+        <div class="safety-grid"><article><span class="safety-number">01</span><span class="safety-icon">⌂</span><h2>View before you pay</h2><p>Visit the property in person. Don’t send a deposit or “booking fee” to hold a place you haven’t seen.</p></article><article><span class="safety-number">02</span><span class="safety-icon">✓</span><h2>Check who you’re dealing with</h2><p>Ask for proof that the person owns the property or may let it. The LC1 office can help you confirm.</p></article><article><span class="safety-number">03</span><span class="safety-icon">≡</span><h2>Put it in writing</h2><p>Agree rent, deposit, months paid in advance, utilities and notice period, and keep a signed copy and receipts.</p></article></div>
+      </section>
+    </main>
+
+    <footer class="site-footer"><a class="brand footer-brand" href="#top" @click.prevent="chooseScreen('find')"><span class="brand-mark">z</span><span>zuula<span class="brand-home">home</span></span></a><span>Find Your Next Home Directly.</span><span>Preview only · Example listings · No landlords verified</span></footer>
+
+    <dialog ref="detailsDialog" class="details-dialog" @close="selected = null">
+      <template v-if="selected">
+        <button class="dialog-close" aria-label="Close property details" @click="detailsDialog?.close()">×</button>
+        <div class="dialog-visual property-art art-0" aria-hidden="true"><span class="art-tag">{{ selected.type }}</span><div class="art-sun"></div><div class="art-building"><i v-for="n in 8" :key="n"></i></div><div class="art-ground"></div><span class="art-location">{{ selected.area }}</span></div>
+        <p class="dialog-location">{{ areaLabel(selected.area) }} <span>·</span> {{ selected.beds }} beds <span>·</span> {{ selected.baths }} baths</p>
+        <h2>{{ selected.title }}</h2><p class="dialog-price">{{ formattedRent(selected.rent) }} <span>/ month</span></p><p class="dialog-description">{{ selected.description }}</p>
+        <div class="dialog-amenities"><h3>Amenities</h3><div><span v-for="amenity in selected.amenities" :key="amenity">{{ amenity }}</span><span v-if="!selected.amenities.length">None listed</span></div></div>
+        <div v-if="previewMode" class="dialog-actions"><button class="search-submit" @click="publishDraft">Save listing on this device <span aria-hidden="true">→</span></button></div>
+        <template v-else><div class="move-in"><h3>Plan your move-in costs</h3><div class="move-in-controls"><label>Months in advance<select v-model.number="advanceMonths"><option v-for="months in [1, 2, 3, 6, 12]" :key="months" :value="months">{{ months }}</option></select></label><label>Deposit in months<select v-model.number="depositMonths"><option v-for="months in [0, 1, 2]" :key="months" :value="months">{{ months }}</option></select></label></div><strong>{{ formattedRent(moveInTotal) }}</strong><p>Ask the landlord for the actual terms. Utilities are not included.</p></div>
+          <div class="dialog-actions"><template v-if="selected.phone"><a class="search-submit" :href="`tel:+${selected.phone}`">Call landlord <span aria-hidden="true">↗</span></a><a class="secondary-action" :href="`https://wa.me/${selected.phone}`" target="_blank" rel="noopener">WhatsApp</a></template><template v-else><button class="search-submit" @click="statusMessage = 'This is an example listing, so it has no landlord to contact.'">Contact landlord <span aria-hidden="true">↗</span></button></template><button class="secondary-action" @click="copyDetails(selected)">Copy details</button><button v-if="selected.created" class="text-action danger-action" @click="deleteDraft(selected)">Delete draft</button><button v-else class="text-action" @click="statusMessage = 'Reporting is not connected in this preview. No report was sent.'">Report listing</button></div>
+          <p v-if="statusMessage" class="live-message" role="status">{{ statusMessage }}</p>
+          <details class="viewing-checklist"><summary>What to check at a viewing</summary><ul><li>Water runs from the taps</li><li>Power meter or sharing terms are clear</li><li>No flood or damp marks</li><li>Road is passable when it rains</li><li>Doors, windows and gate lock</li><li>Toilet flushes and drains</li></ul></details>
+        </template>
+      </template>
+    </dialog>
+  </div>
+</template>
